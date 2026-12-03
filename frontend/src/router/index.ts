@@ -26,6 +26,10 @@ const router = createRouter({
           path: 'categories',
           component: () => import('../views/CategoriesView.vue'),
         },
+        {
+          path: 'restock-plans',
+          component: () => import('../views/RestockPlansView.vue'),
+        },
       ],
     },
     {

@@ -36,6 +36,13 @@ async function logout() {
           >
             Kategori
           </RouterLink>
+          <RouterLink
+            to="/restock-plans"
+            class="text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
+            active-class="text-primary border-b-2 border-primary pb-0.5"
+          >
+            Rencana Restock
+          </RouterLink>
         </nav>
         <div class="flex items-center gap-3">
           <span class="text-sm text-muted-foreground">{{ user?.name }}</span>
