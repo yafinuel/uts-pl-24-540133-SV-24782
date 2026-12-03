@@ -1,0 +1,226 @@
+openapi: 3.0.3
+info:
+  title: Toko Yafi API — Fitur Rencana Restock Produk
+  version: 1.0.0
+  description: Kontrak API untuk manajemen daftar rencana restock produk oleh admin Toko Yafi.
+
+servers:
+  - url: http://localhost:8000/api
+    description: Server Lokal Docker Compose
+
+security:
+  - bearerAuth: []
+
+paths:
+  /restock-plans:
+    get:
+      summary: Mengambil daftar rencana restock aktif
+      tags:
+        - Restock Plans
+      responses:
+        '200':
+          description: Daftar rencana restock berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RestockPlan'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      summary: Menambahkan produk ke daftar rencana restock
+      tags:
+        - Restock Plans
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreRestockPlanRequest'
+      responses:
+        '201':
+          description: Rencana restock berhasil dibuat
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Rencana restock berhasil ditambahkan.
+                  data:
+                    $ref: '#/components/schemas/RestockPlan'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Produk tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: Produk tidak ditemukan.
+        '422':
+          description: Validasi gagal atau melanggar aturan bisnis
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+              examples:
+                stokMasihAman:
+                  summary: Stok produk masih >= 10
+                  value:
+                    message: Stok produk masih mencukupi (>= 10), belum perlu rencana restock.
+                kuotaPenuh:
+                  summary: Jumlah rencana restock sudah mencapai 5 item
+                  value:
+                    message: Kapasitas rencana restock telah mencapai batas maksimal (5 item).
+                duplikatProduk:
+                  summary: Produk sudah ada di daftar rencana restock
+                  value:
+                    message: Produk sudah ada di dalam daftar rencana restock.
+                targetTidakValid:
+                  summary: Target jumlah <= 0
+                  value:
+                    message: The target qty field must be at least 1.
+                    errors:
+                      target_qty:
+                        - The target qty field must be at least 1.
+
+  /restock-plans/{id}:
+    delete:
+      summary: Menghapus rencana restock berdasarkan ID
+      tags:
+        - Restock Plans
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID rencana restock
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Rencana restock berhasil dihapus
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Rencana restock berhasil dihapus.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Rencana restock tidak ditemukan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                message: Rencana restock tidak ditemukan.
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum
+
+  responses:
+    Unauthorized:
+      description: Token autentikasi tidak ada atau tidak valid
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            message: Unauthenticated.
+
+  schemas:
+    StoreRestockPlanRequest:
+      type: object
+      required:
+        - product_id
+        - target_qty
+      properties:
+        product_id:
+          type: integer
+          example: 3
+        target_qty:
+          type: integer
+          minimum: 1
+          example: 20
+        notes:
+          type: string
+          nullable: true
+          maxLength: 255
+          example: Beli ke Supplier Jaya
+
+    ProductSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 3
+        sku:
+          type: string
+          example: SKU-003
+        name:
+          type: string
+          example: Beras Ramos 5kg
+        stock:
+          type: integer
+          example: 4
+
+    RestockPlan:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        user_id:
+          type: integer
+          example: 1
+        product_id:
+          type: integer
+          example: 3
+        target_qty:
+          type: integer
+          example: 20
+        notes:
+          type: string
+          nullable: true
+          example: Beli ke Supplier Jaya
+        product:
+          $ref: '#/components/schemas/ProductSummary'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    ErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+
+    ValidationErrorResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
