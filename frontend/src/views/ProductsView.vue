@@ -5,6 +5,7 @@ import type { Category, Product, Paginated } from '@/types'
 import { toast } from 'vue-sonner'
 import { formatRupiah } from '@/lib/format'
 import ProductFormDialog from '@/components/ProductFormDialog.vue'
+import RestockPlanDialog from '@/components/RestockPlanDialog.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -25,7 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Pencil, Trash2, Plus } from '@lucide/vue'
+import { Pencil, Trash2, Plus, PackagePlus } from '@lucide/vue'
 
 const products = ref<Product[]>([])
 const categories = ref<Category[]>([])
@@ -39,6 +40,8 @@ const categoryFilter = ref('all')
 
 const formOpen = ref(false)
 const editProduct = ref<Product | null>(null)
+const restockOpen = ref(false)
+const restockProduct = ref<Product | null>(null)
 const deleteOpen = ref(false)
 const deleteTarget = ref<Product | null>(null)
 const deleteLoading = ref(false)
@@ -100,6 +103,15 @@ function openEdit(product: Product) {
 function openDelete(product: Product) {
   deleteTarget.value = product
   deleteOpen.value = true
+}
+
+function openRestock(product: Product) {
+  restockProduct.value = product
+  restockOpen.value = true
+}
+
+function onRestockSaved() {
+  toast('Produk ditambahkan ke Rencana Restock')
 }
 
 async function confirmDelete() {
@@ -215,6 +227,13 @@ onMounted(() => {
               </TableCell>
               <TableCell>
                 <div class="flex gap-2">
+                  <button
+                    class="hover:text-primary transition-colors"
+                    title="Tambah ke Rencana Restock"
+                    @click="openRestock(product)"
+                  >
+                    <PackagePlus class="w-4 h-4" />
+                  </button>
                   <button class="hover:text-primary transition-colors" @click="openEdit(product)">
                     <Pencil class="w-4 h-4" />
                   </button>
@@ -260,6 +279,12 @@ onMounted(() => {
     :product="editProduct"
     :categories="categories"
     @saved="onSaved"
+  />
+
+  <RestockPlanDialog
+    v-model:open="restockOpen"
+    :product="restockProduct"
+    @saved="onRestockSaved"
   />
 
   <ConfirmDialog

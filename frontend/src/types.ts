@@ -12,6 +12,22 @@ export interface Product {
   category: Category
 }
 
+export interface RestockPlan {
+  id: number
+  user_id: number
+  product_id: number
+  target_qty: number
+  notes: string | null
+  product: {
+    id: number
+    sku: string
+    name: string
+    stock: number
+  }
+  created_at: string
+  updated_at: string
+}
+
 export interface Paginated<T> {
   data: T[]
   links: {
