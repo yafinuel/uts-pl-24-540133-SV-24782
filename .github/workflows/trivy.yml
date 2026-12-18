@@ -1,0 +1,40 @@
+name: Trivy Security Scan
+
+on:
+  push:
+    branches: [main, dev]
+  schedule:
+    - cron: '0 2 * * 1'
+
+jobs:
+  trivy-scan:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build backend image
+        run: docker build -t toko-yafi-backend:scan ./backend
+
+      - name: Build frontend image
+        run: docker build -t toko-yafi-frontend:scan ./frontend
+
+      - name: Run Trivy vulnerability scanner on backend
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: toko-yafi-backend:scan
+          format: table
+          exit-code: '0'
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
+
+      - name: Run Trivy vulnerability scanner on frontend
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: toko-yafi-frontend:scan
+          format: table
+          exit-code: '0'
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
