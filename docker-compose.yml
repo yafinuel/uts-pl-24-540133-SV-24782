@@ -44,10 +44,8 @@ services:
       ADMIN_NAME: ${ADMIN_NAME:-Admin Toko Yafi}
       ADMIN_EMAIL: ${ADMIN_EMAIL:?ADMIN_EMAIL belum diisi di .env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD belum diisi di .env}
-    ports:
-      - "8000:80"
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://127.0.0.1/health || exit 1"]
+      test: ["CMD-SHELL", "curl -f http://127.0.0.1:8080/health || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 3
@@ -65,9 +63,9 @@ services:
       backend:
         condition: service_healthy
     ports:
-      - "8080:80"
+      - "8080:8080"
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/ || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 3
@@ -85,8 +83,6 @@ services:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./alerts.yml:/etc/prometheus/alerts.yml:ro
       - prom_data:/prometheus
-    ports:
-      - "9090:9090"
     logging:
       driver: "json-file"
       options:
@@ -103,7 +99,7 @@ services:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
       - prometheus
     logging:
@@ -118,8 +114,6 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /sys:/sys:ro
-    ports:
-      - "8085:8080"
     logging:
       driver: "json-file"
       options:
@@ -129,8 +123,6 @@ services:
   node-exporter:
     image: prom/node-exporter:v1.8.1
     restart: unless-stopped
-    ports:
-      - "9100:9100"
     logging:
       driver: "json-file"
       options:
