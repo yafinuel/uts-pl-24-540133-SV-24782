@@ -52,6 +52,37 @@ kalian; cek alamat target di zap-sebelum.html. Di Linux tambahkan
 memilih yang diperbaiki? Mulai dari alert Medium dan header keamanan
 yang hilang, biasanya cukup diubah di konfigurasi Nginx.
 
+# sumber
+- Path laporan (tidak perlu di cek semua file): "D:\yafi\Documents D\Semester5\konstruksi-evolusi-pl\laprak\tugas10"
+- Path gambar laporan (wajib cek): "D:\yafi\Documents D\Semester5\konstruksi-evolusi-pl\laprak\tugas10\resource"
+- Path file yang harus kamu lihat juga (wajib cek): D:\yafi\Documents D\Semester5\konstruksi-evolusi-pl\laprak\tugas10\prompt.txt
 
+# Langkah pengerjaan
+1. Sebisa mungkin lakukan commit ke git perlangkah
 
-Analisis yang ditemukan
+# analisis
+Ketika mengerjakan kalau ada analisis yang perlu ditulis ke laporan, tolong masukkan kebawah ini. Kalau ada screenshoot tolong langsung masukkan ke path gambar laporan
+
+Analisis yang ditemukan:
+1. **Pengelompokan Alert Scan Sebelum (`zap-sebelum.html` — Total 9 URLs, 11 jenis alert di Summary of Alerts)**:
+   - **High (1)**: `nginx Version with Known Vulnerabilities` [20020] (x1)
+   - **Medium (2)**: `Content Security Policy (CSP) Header Not Set` [10038] (x3), `Missing Anti-clickjacking Header` [10020] (x3)
+   - **Low (6)**: `X-Content-Type-Options Header Missing` [10021] (x5), `Server Leaks Version Information via "Server" HTTP Response Header Field` [10036] (x5), `Permissions Policy Header Not Set` [10063] (x5), `Cross-Origin-Embedder-Policy Header Missing or Invalid` [90004] (x3), `Cross-Origin-Opener-Policy Header Missing or Invalid` [90004] (x3), `Cross-Origin-Resource-Policy Header Missing or Invalid` [90004] (x5)
+   - **Informational (2)**: `Storable and Cacheable Content` [10049] (x5), `Modern Web Application` [10109] (x3)
+2. **Analisis Minimal 3 Alert Utama**:
+   - **`nginx Version with Known Vulnerabilities` [20020] (High) & `Server Leaks Version Information` [10036] (Low)**: Header `Server` default dari Nginx membocorkan versi spesifik (`nginx/1.28.x`). Penyerang dapat mencocokkan versi tersebut dengan database CVE untuk mencari celah yang diketahui pada web server. Penting diperbaiki karena mudah dieksploitasi untuk reconnaissance dan cukup diatasi dengan `server_tokens off;`.
+   - **`Content Security Policy (CSP) Header Not Set` [10038] (Medium)**: Tidak adanya header `Content-Security-Policy` membuat browser mengizinkan eksekusi script/resource dari mana saja jika terjadi celah XSS di aplikasi Vue/Laravel. Penting diperbaiki sebagai pertahanan berlapis (defense-in-depth) terhadap injeksi script dan pencurian token/sesi pengguna.
+   - **`Missing Anti-clickjacking Header` [10020] (Medium)**: Halaman aplikasi dapat disematkan di dalam `<iframe>` pada situs berbahaya milik penyerang. Di aplikasi Toko Yafi, penyerang dapat menipu pengguna (termasuk admin) agar mengklik tombol tersembunyi (clickjacking), misalnya untuk mengubah data produk atau transaksi. Penting diperbaiki dengan `X-Frame-Options "SAMEORIGIN"` dan `frame-ancestors 'self'` pada CSP.
+3. **Perbaikan yang Dilakukan (`frontend/nginx.conf`)**:
+   - Menambahkan `server_tokens off;` untuk menyembunyikan versi Nginx pada header `Server`.
+   - Menambahkan header keamanan `X-Frame-Options "SAMEORIGIN"`, `X-Content-Type-Options "nosniff"`, `Referrer-Policy "strict-origin-when-cross-origin"`, `Permissions-Policy`, `Cross-Origin-Opener-Policy "same-origin"`, `Cross-Origin-Resource-Policy "same-origin"`, dan `Content-Security-Policy` (mengizinkan Google Fonts yang dipakai di `main.css` sekaligus membatasi sumber script/connect ke `'self'`).
+4. **Temuan yang Sengaja Dibiarkan**:
+   - `Cross-Origin-Embedder-Policy Header Missing or Invalid` [90004] (Low): Sengaja tidak dipaksakan `require-corp` karena `main.css` memuat font eksternal dari Google Fonts (`fonts.googleapis.com` / `fonts.gstatic.com`), yang bisa terblokir jika COEP ketat diaktifkan.
+   - `Storable and Cacheable Content` [10049] & `Modern Web Application` [10109] (Informational): Merupakan informasi wajar untuk SPA Vue dan aset publik statis (CSS, JS, favicon).
+
+Langkah yang harus dilakukan secara manual oleh manusia (kosongkan bila tidak ada yang perlu dilakukan jangan ngarang sendiri):
+1. Build ulang dan jalankan container: `docker compose up -d --build`, lalu pastikan `http://localhost:8080` dan API tetap berjalan normal di browser.
+2. Commit dan push perubahan `frontend/nginx.conf` ke repository GitHub (`git add frontend/nginx.conf`, `git commit`, `git push`).
+3. Jalankan scan ulang ZAP untuk menghasilkan `zap-sesudah.html`:
+   `docker run --rm --network uts-pl-24-540133-sv-24782_default -v "${PWD}:/zap/wrk/:rw" -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t http://frontend:8080 -r zap-sesudah.html -I`
+4. Ambil screenshot terminal saat scan sesudah dan halaman Summary of Alerts dari `zap-sesudah.html`, lalu simpan ke `D:\yafi\Documents D\Semester5\konstruksi-evolusi-pl\laprak\tugas10\resource`.
